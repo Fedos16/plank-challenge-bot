@@ -11,6 +11,7 @@ import {
 } from '../services/fitness/goals';
 import { getFitnessOverview } from '../services/fitness/overview';
 import { getFitnessFeed, getFitnessLeaderboard } from '../services/fitness/fitnessLeaderboard';
+import { getFitnessFinalSummary } from '../services/fitness/fitnessSummary';
 import { getWeekReport } from '../services/fitness/weekReport';
 import { can, getChallengeById } from '../services/challenge';
 import {
@@ -62,6 +63,13 @@ export async function fitnessRoutes(app: FastifyInstance): Promise<void> {
     const report = await getWeekReport(ch, req.ctx!.user.id, week);
     if (typeof report === 'string') return reply.code(400).send({ error: report });
     return report;
+  });
+
+  // Итоги фитнес-челленджа (экран завершения: финишёры, прогресс по 3 последним замерам, рекорды)
+  app.get('/challenges/:id/fitness/summary', async (req, reply) => {
+    const r = await resolveWith('weeklyWorkouts', req, reply);
+    if (!r) return;
+    return getFitnessFinalSummary(r.challenge, req.ctx!.user.id);
   });
 
   // Рейтинг и общая лента: тренировки друг друга видят все участники

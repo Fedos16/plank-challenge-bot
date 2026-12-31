@@ -8,7 +8,8 @@ import type {
 } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { config } from '../../lib/config';
-import { dateToDay, dayToDate, dayjs, todayDay, type DayStr } from '../../lib/time';
+import { dateToDay, dayToDate, dayjs, deadlineInstant, todayDay, type DayStr } from '../../lib/time';
+import { challengeEndDay, challengeTimeline } from '../challenge';
 import { addManualWeight, muscleKgOf } from '../weight';
 
 /** Личная цель участника: у каждого в челлендже она своя. */
@@ -50,6 +51,9 @@ const MUSCLE_KG_MAX = 150;
 
 /** Пробная неделя для стартового замера: столько дней перед стартом усредняем целиком. */
 const START_WINDOW_DAYS = 7;
+
+/** Финальный результат завершённого челленджа — среднее по стольким последним замерам. */
+export const FINAL_WEIGHIN_COUNT = 3;
 
 // ---------- чистые функции ----------
 
@@ -113,6 +117,37 @@ export function currentMetric(
 ): number | null {
   const newest = metricPoints(entries, metric, muscleUnit)[0];
   return newest ? averageOf([newest]) : null;
+}
+
+/**
+ * Финальное значение показателя для завершённого челленджа: среднее по `count` последним
+ * замерам (по умолчанию 3) до момента `upToEnd` (не включая). Сглаживает дневной шум веса
+ * и фиксирует итог так, чтобы будущие взвешивания после финиша его не меняли.
+ */
+export function finalMetric(
+  entries: Pick<WeightEntry, 'measuredAt' | Metric>[],
+  metric: Metric,
+  muscleUnit: MuscleUnit = 'percent',
+  upToEnd?: Date,
+  count = FINAL_WEIGHIN_COUNT,
+): { value: number | null; used: number } {
+  const filtered = upToEnd ? entries.filter((e) => e.measuredAt < upToEnd) : entries;
+  const pts = metricPoints(filtered, metric, muscleUnit).slice(0, count);
+  return { value: averageOf(pts), used: pts.length };
+}
+
+/** Крайняя дата финального взвешивания: явная `weighInEndDate`, иначе дата конца челленджа. */
+export function finalWeighInEndDay(ch: Challenge): DayStr | null {
+  if (ch.weighInEndDate) return dateToDay(ch.weighInEndDate);
+  return challengeEndDay(ch);
+}
+
+/** Момент окончания окна финального взвешивания [..cutoffEnd) в поясе челленджа. */
+export function finalWeighInCutoff(ch: Challenge): Date | undefined {
+  const endDay = finalWeighInEndDay(ch);
+  if (!endDay) return undefined;
+  const nextDay = dayjs.utc(endDay).add(1, 'day').format('YYYY-MM-DD');
+  return deadlineInstant(nextDay, '00:00', ch.timezone);
 }
 
 /**
@@ -300,12 +335,18 @@ function toGoalDTO(g: ParticipantGoal): GoalDTO {
 }
 
 /** Замеры, по которым считается «текущее значение»: с запасом на пропуски показателя. */
-async function recentEntries(userId: number): Promise<WeightEntry[]> {
+async function recentEntries(userId: number, before?: Date): Promise<WeightEntry[]> {
   return prisma.weightEntry.findMany({
-    where: { userId },
+    where: before ? { userId, measuredAt: { lt: before } } : { userId },
     orderBy: { measuredAt: 'desc' },
     take: 20,
   });
+}
+
+/** Замеры пользователя в рамках челленджа: для завершённого — не позже окна финального взвешивания. */
+export async function recentEntriesForChallenge(ch: Challenge, userId: number): Promise<WeightEntry[]> {
+  const cutoff = challengeTimeline(ch).phase === 'finished' ? finalWeighInCutoff(ch) : undefined;
+  return recentEntries(userId, cutoff);
 }
 
 function muscleUnitOf(goal: Pick<ParticipantGoal, 'muscleUnit'>): MuscleUnit {
@@ -331,13 +372,53 @@ export function progressFor(goal: ParticipantGoal, entries: WeightEntry[]): Goal
   };
 }
 
+/**
+ * Прогресс цели в контексте челленджа: пока челлендж идёт — по последнему замеру,
+ * а после завершения — по среднему 3 последних замеров до конца окна взвешивания.
+ */
+export function progressForChallenge(
+  ch: Challenge,
+  goal: ParticipantGoal,
+  entries: WeightEntry[],
+): GoalProgressDTO & { weighInsUsed: number } {
+  if (challengeTimeline(ch).phase !== 'finished') {
+    const p = progressFor(goal, entries);
+    return { ...p, weighInsUsed: p.current !== null ? 1 : 0 };
+  }
+  const metric = GOAL_METRIC[goal.goalType as GoalType] ?? null;
+  if (!metric) {
+    return { metric: null, unit: null, start: null, target: null, current: null, percent: null, weighInsUsed: 0 };
+  }
+  const muscleUnit = muscleUnitOf(goal);
+  const unit: MuscleUnit = metric === 'weightKg' ? 'kg' : metric === 'bodyFat' ? 'percent' : muscleUnit;
+  const start = goal[START_FIELD[metric]];
+  const cutoff = finalWeighInCutoff(ch);
+  const { value, used } = finalMetric(entries, metric, muscleUnit, cutoff, FINAL_WEIGHIN_COUNT);
+  const current = value ?? start;
+  return {
+    metric,
+    unit,
+    start,
+    target: goal.targetValue,
+    current,
+    percent: goalProgress(start, goal.targetValue, current),
+    weighInsUsed: used,
+  };
+}
+
 export async function getGoal(
   participation: Participation,
+  challenge?: Challenge,
 ): Promise<{ goal: GoalDTO; progress: GoalProgressDTO } | null> {
   const goal = await prisma.participantGoal.findUnique({
     where: { participationId: participation.id },
   });
   if (!goal) return null;
+  if (challenge) {
+    const entries = await recentEntriesForChallenge(challenge, participation.userId);
+    const { weighInsUsed: _, ...progress } = progressForChallenge(challenge, goal, entries);
+    return { goal: toGoalDTO(goal), progress };
+  }
   return { goal: toGoalDTO(goal), progress: progressFor(goal, await recentEntries(participation.userId)) };
 }
 

@@ -42,7 +42,7 @@ function fitnessDay(c: MyChallenge): string {
   const f = c.fitness;
   if (!f) return '';
   if (f.phase === 'upcoming') return 'Скоро старт';
-  if (f.phase === 'finished') return 'Завершён';
+  if (f.phase === 'finished') return f.daysTotal ? `${f.daysTotal} дн.` : 'Завершён';
   return f.daysTotal ? `День ${f.dayNumber} из ${f.daysTotal}` : `День ${f.dayNumber}`;
 }
 
@@ -61,7 +61,10 @@ function fitnessDay(c: MyChallenge): string {
       >
         <div class="challenge-card-head">
           <div class="challenge-title">🏋️ {{ c.title }}</div>
-          <span v-if="c.fitness && !c.fitness.hasGoal" class="badge pending">Выбрать цель</span>
+          <span v-if="c.fitness?.phase === 'finished' && !c.fitness.eliminated" class="badge finished">
+            <span class="dot" />Завершён
+          </span>
+          <span v-else-if="c.fitness && !c.fitness.hasGoal" class="badge pending">Выбрать цель</span>
           <span v-else-if="c.fitness?.eliminated" class="badge missed">Выбыл</span>
           <span v-else-if="c.fitness?.week" class="badge" :class="weekDone(c) ? 'done' : 'pending'">
             {{ c.fitness.week.done }} из {{ c.fitness.week.required }}

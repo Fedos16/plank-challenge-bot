@@ -6,9 +6,11 @@ import { challengeTimeline, type ChallengeTimeline } from '../challenge';
 import { displayName } from '../users';
 import { getGameState, type GameStateDTO } from './evaluation';
 import {
+  finalWeighInEndDay,
   getBodyProfile,
   getGoal,
-  progressFor,
+  progressForChallenge,
+  recentEntriesForChallenge,
   type BodyProfileDTO,
   type GoalDTO,
   type GoalProgressDTO,
@@ -67,6 +69,7 @@ export interface FitnessOverview {
     description: string;
     rulesText: string;
     timezone: string;
+    weighInEndDate: string | null;
   } & FitnessTimelineDTO;
   settings: FitnessSettingsDTO;
   bodyProfile: BodyProfileDTO;
@@ -86,14 +89,8 @@ async function listParticipants(ch: Challenge, meId: number): Promise<FitnessPar
 
   const rows: FitnessParticipantDTO[] = [];
   for (const p of parts) {
-    const entries = p.goal
-      ? await prisma.weightEntry.findMany({
-          where: { userId: p.userId },
-          orderBy: { measuredAt: 'desc' },
-          take: 20,
-        })
-      : [];
-    const progress = p.goal ? progressFor(p.goal, entries) : null;
+    const entries = p.goal ? await recentEntriesForChallenge(ch, p.userId) : [];
+    const progress = p.goal ? progressForChallenge(ch, p.goal, entries) : null;
     const isMe = p.userId === meId;
     const open = isMe || p.user.bodyProfile?.shareBody === true;
 
@@ -119,7 +116,7 @@ export async function getFitnessOverview(
 ): Promise<FitnessOverview> {
   const [bodyProfile, goal, game, participants] = await Promise.all([
     getBodyProfile(user.id),
-    getGoal(participation),
+    getGoal(participation, ch),
     getGameState(ch, participation),
     listParticipants(ch, user.id),
   ]);
@@ -131,6 +128,7 @@ export async function getFitnessOverview(
       description: ch.description,
       rulesText: ch.rulesText,
       timezone: ch.timezone,
+      weighInEndDate: finalWeighInEndDay(ch),
       ...fitnessTimeline(ch),
     },
     settings: fitnessSettings(ch),
@@ -161,7 +159,7 @@ export async function getFitnessSummary(
   participation: Participation,
 ): Promise<FitnessSummary> {
   const timeline = challengeTimeline(ch);
-  const [goal, game] = await Promise.all([getGoal(participation), getGameState(ch, participation)]);
+  const [goal, game] = await Promise.all([getGoal(participation, ch), getGameState(ch, participation)]);
   return {
     dayNumber: timeline.dayNumber,
     daysTotal: timeline.daysTotal,

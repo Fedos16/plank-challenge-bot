@@ -64,6 +64,9 @@ model Challenge {
   lastChanceTime     String   @default("23:30") // «последний шанс» в ЛС перед дедлайном (пусто = выкл)
   /// Длительность в днях: последний день = startDate + durationDays − 1. null — бессрочный.
   durationDays       Int?
+  /// Крайняя дата финального взвешивания (если замеры идут позже последнего дня тренировок).
+  /// null — совпадает с датой окончания челленджа.
+  weighInEndDate     DateTime? @db.Date
   joinOpen           Boolean  @default(true) // можно ли вступить кнопкой «Участвовать»
   // ---- только для kind=fitness ----
   weeklyWorkouts     Int      @default(3) // обязательных тренировок за 7-дневку от даты старта

@@ -8,7 +8,7 @@ import { dateToDay, dayToDate, dayjs, todayDay } from '../lib/time';
 import { can, challengeTimeline, getChallengeById } from '../services/challenge';
 import { displayName } from '../services/users';
 import { config } from '../lib/config';
-import { progressFor, type GoalType } from '../services/fitness/goals';
+import { progressForChallenge, recentEntriesForChallenge, type GoalType } from '../services/fitness/goals';
 import { fitnessSettings } from '../services/fitness/overview';
 import {
   evaluateClosedWeeks,
@@ -111,14 +111,8 @@ export async function adminChallengesRoutes(app: FastifyInstance): Promise<void>
 
     const rows = [];
     for (const p of participations) {
-      const entries = p.goal
-        ? await prisma.weightEntry.findMany({
-            where: { userId: p.userId },
-            orderBy: { measuredAt: 'desc' },
-            take: 20,
-          })
-        : [];
-      const progress = p.goal ? progressFor(p.goal, entries) : null;
+      const entries = p.goal ? await recentEntriesForChallenge(ch, p.userId) : [];
+      const progress = p.goal ? progressForChallenge(ch, p.goal, entries) : null;
       const game = await getGameState(ch, p);
       rows.push({
         participationId: p.id,

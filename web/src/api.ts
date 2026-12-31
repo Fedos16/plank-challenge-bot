@@ -11,6 +11,7 @@ import type {
   ChallengePublic,
   DebtsOverview,
   FeedItem,
+  FitnessFinalSummary,
   FitnessLeaderboardRow,
   WeekReport,
   FitnessOverview,
@@ -153,6 +154,8 @@ export const api = {
     request<{ workouts: Workout[]; sports: string[] }>(`/challenges/${id}/fitness/workouts`),
   getFitnessLeaderboard: (id: number) =>
     request<{ rows: FitnessLeaderboardRow[]; feed: FeedItem[] }>(`/challenges/${id}/fitness/leaderboard`),
+  getFitnessSummary: (id: number) =>
+    request<FitnessFinalSummary>(`/challenges/${id}/fitness/summary`),
   /** Без недели — текущая (у завершённого челленджа — последняя). */
   getWeekReport: (id: number, week?: number) =>
     request<WeekReport>(`/challenges/${id}/fitness/report${week ? `?week=${week}` : ''}`),

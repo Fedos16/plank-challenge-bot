@@ -12,11 +12,12 @@ import FitnessLeaderboard from './FitnessLeaderboard.vue';
 import ConnectionsCard from './ConnectionsCard.vue';
 import FoodTab from './FoodTab.vue';
 import WeekStrip from './WeekStrip.vue';
+import FitnessSummaryView from './FitnessSummaryView.vue';
 
 const props = defineProps<{ challengeId: number }>();
 const emit = defineEmits<{ (e: 'back'): void; (e: 'left'): void }>();
 
-type Sub = 'overview' | 'workouts' | 'food' | 'body' | 'more';
+type Sub = 'summary' | 'overview' | 'workouts' | 'food' | 'body' | 'more';
 const sub = ref<Sub>('overview');
 const data = ref<FitnessOverview | null>(null);
 const loading = ref(true);
@@ -24,11 +25,14 @@ const error = ref<string | null>(null);
 const editingGoal = ref(false);
 const busy = ref(false);
 
+const isFinished = computed(() => data.value?.challenge.phase === 'finished');
+
 async function load() {
   loading.value = true;
   error.value = null;
   try {
     data.value = await api.getFitness(props.challengeId);
+    sub.value = data.value.challenge.phase === 'finished' ? 'summary' : 'overview';
   } catch (e) {
     error.value = errorText(e);
   } finally {
@@ -56,7 +60,7 @@ const subtitle = computed(() => {
   if (!ch) return '';
   if (ch.phase === 'upcoming') return `Старт ${formatDateRu(ch.startDate)}`;
   const day = ch.daysTotal ? `День ${ch.dayNumber} из ${ch.daysTotal}` : `День ${ch.dayNumber}`;
-  if (ch.phase === 'finished') return `Завершён · ${ch.daysTotal} дней`;
+  if (ch.phase === 'finished') return `Завершён · ${ch.daysTotal} дн.`;
   const week = ch.weeksTotal ? `неделя ${ch.weekNumber} из ${ch.weeksTotal}` : `неделя ${ch.weekNumber}`;
   return `${day} · ${week}`;
 });
@@ -98,7 +102,11 @@ const goalDelta = computed<{ text: string; tone: 'good' | 'bad' | 'flat' } | nul
   const toward = Math.sign(p.target - p.start);
   const tone = delta === 0 || toward === 0 ? 'flat' : Math.sign(delta) === toward ? 'good' : 'bad';
   const sign = delta > 0 ? '+' : delta < 0 ? '−' : '±';
-  const days = d.goal?.startDay ? daysBetweenISO(d.goal.startDay, todayInZone(d.challenge.timezone)) : 0;
+  const endDay =
+    d.challenge.phase === 'finished'
+      ? (d.challenge.weighInEndDate ?? d.challenge.endDate ?? todayInZone(d.challenge.timezone))
+      : todayInZone(d.challenge.timezone);
+  const days = d.goal?.startDay ? daysBetweenISO(d.goal.startDay, endDay) : 0;
   const period = days > 0 ? `за ${days} дн.` : 'со старта';
   return { text: `${sign}${formatNum(Math.abs(delta))} ${unit.value} ${period}`.replace(/\s+/g, ' '), tone };
 });
@@ -199,9 +207,9 @@ watch(() => props.challengeId, load);
         </div>
       </div>
 
-      <!-- Без цели челлендж не начинается: сначала точка отсчёта -->
+      <!-- Без цели челлендж не начинается: сначала точка отсчёта (для завершённого сразу показываем итоги) -->
       <GoalOnboarding
-        v-if="!data.goal || editingGoal"
+        v-if="(!data.goal && !isFinished) || editingGoal"
         :challenge-id="challengeId"
         :overview="data"
         @saved="onGoalSaved"
@@ -210,15 +218,19 @@ watch(() => props.challengeId, load);
 
       <template v-else>
         <div class="subtabs">
-          <button :class="{ active: sub === 'overview' }" @click="sub = 'overview'">Обзор</button>
+          <button v-if="isFinished" :class="{ active: sub === 'summary' }" @click="sub = 'summary'">Итоги</button>
+          <button v-if="data.goal" :class="{ active: sub === 'overview' }" @click="sub = 'overview'">Обзор</button>
           <button :class="{ active: sub === 'workouts' }" @click="sub = 'workouts'">Тренировки</button>
           <button :class="{ active: sub === 'food' }" @click="sub = 'food'">Еда</button>
           <button :class="{ active: sub === 'body' }" @click="sub = 'body'">Тело</button>
-          <button :class="{ active: sub === 'more' }" @click="sub = 'more'">Ещё</button>
+          <button v-if="data.goal" :class="{ active: sub === 'more' }" @click="sub = 'more'">Ещё</button>
         </div>
 
+        <!-- ИТОГИ -->
+        <FitnessSummaryView v-if="isFinished && sub === 'summary'" :challenge-id="challengeId" />
+
         <!-- ОБЗОР -->
-        <template v-if="sub === 'overview'">
+        <template v-else-if="sub === 'overview' && data.goal">
           <div v-if="data.game.lives.eliminated" class="card out-banner">
             <b>☠️ Вы выбыли из зачёта</b> на неделе {{ data.game.lives.eliminatedAtWeekNumber }}.
             Тренировки, вес и замеры можно вести дальше — просто вне зачёта.
@@ -356,7 +368,7 @@ watch(() => props.challengeId, load);
         <BodyTab v-else-if="sub === 'body'" :overview="data" @changed="refresh" />
 
         <!-- ЕЩЁ -->
-        <template v-else>
+        <template v-else-if="data.goal">
           <div class="card">
             <h3>Условия</h3>
             <div class="row">

@@ -32,6 +32,7 @@ function fakePlank(overrides: Partial<Challenge> = {}): Challenge {
     dmReminders: true,
     lastChanceTime: '23:30',
     durationDays: 200,
+    weighInEndDate: null,
     joinOpen: true,
     weeklyWorkouts: 3,
     lives: 3,

@@ -5,7 +5,7 @@ import { challengeTimeline } from '../challenge';
 import { displayName } from '../users';
 import { classify } from './counting';
 import { getGameState } from './evaluation';
-import { progressFor, type GoalType } from './goals';
+import { progressForChallenge, recentEntriesForChallenge, type GoalType } from './goals';
 import {
   journalInstants,
   loadWorkouts,
@@ -56,13 +56,7 @@ export async function getFitnessLeaderboard(ch: Challenge, meId: number): Promis
   const rows: FitnessLeaderboardRow[] = [];
   for (const p of participations) {
     const game = await getGameState(ch, p);
-    const entries = p.goal
-      ? await prisma.weightEntry.findMany({
-          where: { userId: p.userId },
-          orderBy: { measuredAt: 'desc' },
-          take: 20,
-        })
-      : [];
+    const entries = p.goal ? await recentEntriesForChallenge(ch, p.userId) : [];
 
     const required = game.history.reduce((sum, w) => sum + w.required, 0);
     const met = game.history.reduce((sum, w) => sum + Math.min(w.done, w.required), 0);
@@ -84,7 +78,7 @@ export async function getFitnessLeaderboard(ch: Challenge, meId: number): Promis
       normPercent: required > 0 ? Math.round((met / required) * 100) : null,
       totalCounted: game.totalCounted,
       goalType: (p.goal?.goalType as GoalType | undefined) ?? null,
-      progressPercent: p.goal ? progressFor(p.goal, entries).percent : null,
+      progressPercent: p.goal ? progressForChallenge(ch, p.goal, entries).percent : null,
     });
   }
   return rows.sort(compareRows);

@@ -458,6 +458,7 @@ export interface FitnessOverview {
     description: string;
     rulesText: string;
     timezone: string;
+    weighInEndDate: string | null;
     weekNumber: number;
     weeksTotal: number | null;
   };
@@ -467,6 +468,72 @@ export interface FitnessOverview {
   progress: GoalProgress | null;
   game: GameState;
   participants: FitnessParticipant[];
+}
+
+export type FitnessFinisherGroup = 'finisher' | 'out_of_competition' | 'eliminated';
+
+export interface FitnessSummaryWeek {
+  weekNumber: number;
+  start: string;
+  end: string;
+  passed: number;
+  inGame: number;
+  pct: number;
+}
+
+export interface FitnessSummaryParticipant {
+  participationId: number;
+  userId: number;
+  name: string;
+  username: string | null;
+  photoUrl: string | null;
+  isMe: boolean;
+  group: FitnessFinisherGroup;
+  livesLeft: number;
+  livesTotal: number;
+  eliminated: boolean;
+  eliminatedAtWeekNumber: number | null;
+  weeksPassed: number;
+  weeksTotal: number;
+  totalWorkouts: number;
+  totalMinutes: number;
+  totalKcal: number;
+  goalType: GoalType | null;
+  progressPercent: number | null;
+  weighInsUsed: number;
+  body: {
+    unit: MuscleUnit;
+    start: number;
+    current: number;
+    target: number;
+    delta: number;
+  } | null;
+}
+
+export interface FitnessFinalSummary {
+  challenge: {
+    id: number;
+    title: string;
+    startDate: string;
+    endDate: string;
+    weighInEndDate: string | null;
+    daysTotal: number;
+    weeksTotal: number;
+    phase: ChallengePhase;
+  };
+  totals: {
+    finishers: number;
+    inCompetition: number;
+    outOfCompetition: number;
+    reachedGoal: number;
+    avgProgressPct: number | null;
+    totalWorkouts: number;
+    totalMinutes: number;
+    totalKcal: number;
+    finalWeighInCount: number;
+  };
+  participants: FitnessSummaryParticipant[];
+  weeks: FitnessSummaryWeek[];
 }
 
 export interface LivesInfo {
