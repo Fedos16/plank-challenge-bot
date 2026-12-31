@@ -7,6 +7,7 @@ import {
   todayDay,
   type DayStr,
 } from '../lib/time';
+import { challengeEndDay } from './challenge';
 
 export interface StreakResult {
   current: number;
@@ -73,6 +74,8 @@ export interface ParticipantDays {
   frozenDays: Set<DayStr>;
   /** С какого дня считать историю участника. */
   fromDay: DayStr;
+  /** Верхняя граница расчёта: сегодня, но не позже даты финиша челленджа. */
+  lastDay: DayStr;
   today: DayStr;
 }
 
@@ -87,6 +90,8 @@ export async function getParticipantDays(
   const startDay = dateToDay(challenge.startDate);
   const joinedDay = challengeDay(participation.joinedAt, tz);
   const today = todayDay(tz);
+  const end = challengeEndDay(challenge);
+  const lastDay = end && end < today ? end : today;
 
   const [submissions, sick, frozen] = await Promise.all([
     prisma.submission.findMany({
@@ -114,7 +119,7 @@ export async function getParticipantDays(
   for (const d of sickDays) if (d < fromDay) fromDay = d;
   for (const d of frozenDays) if (d < fromDay) fromDay = d;
 
-  return { doneDays, sickDays, frozenDays, fromDay, today };
+  return { doneDays, sickDays, frozenDays, fromDay, lastDay, today };
 }
 
 /** Расчёт серий участника из БД (с учётом даты вступления и старта челленджа). */
@@ -127,7 +132,7 @@ export async function getParticipationStreaks(
     days.doneDays,
     days.sickDays,
     days.fromDay,
-    days.today,
+    days.lastDay,
     challenge.freezeStreakOnSick,
     days.today,
     days.frozenDays,

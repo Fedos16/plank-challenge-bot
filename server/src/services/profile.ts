@@ -1,6 +1,7 @@
 import type { Challenge, Participation, User } from '@prisma/client';
 import { prisma } from '../lib/prisma';
-import { challengeDayNumber, dateToDay, todayDay } from '../lib/time';
+import { dateToDay } from '../lib/time';
+import { challengeTimeline, plankEffectiveDay, type ChallengePhase } from './challenge';
 import { getParticipationStreaks } from './streaks';
 import { getParticipantDayState } from './dayStatus';
 import { getParticipantFines } from './bank';
@@ -18,7 +19,10 @@ export interface ProfileDTO {
     id: number;
     title: string;
     dayNumber: number;
+    daysTotal: number | null;
     startDate: string;
+    endDate: string | null;
+    phase: ChallengePhase;
   };
   todayState: string;
   streak: { current: number; max: number };
@@ -46,11 +50,12 @@ export async function getProfile(
   participation: Participation,
   user: User,
 ): Promise<ProfileDTO> {
-  const today = todayDay(challenge.timezone);
+  const timeline = challengeTimeline(challenge);
+  const effectiveDay = plankEffectiveDay(challenge);
   const [streaks, todayState, doneCount, lateCount, sickCount, finesTotal, fineDays, freezes] =
     await Promise.all([
       getParticipationStreaks(challenge, participation),
-      getParticipantDayState(challenge, participation.id, today),
+      getParticipantDayState(challenge, participation.id, effectiveDay),
       prisma.submission.count({ where: { participationId: participation.id, status: 'counted' } }),
       prisma.submission.count({ where: { participationId: participation.id, status: 'late' } }),
       prisma.sickDay.count({ where: { participationId: participation.id, status: 'valid' } }),
@@ -71,8 +76,11 @@ export async function getProfile(
     challenge: {
       id: challenge.id,
       title: challenge.title,
-      dayNumber: challengeDayNumber(dateToDay(challenge.startDate), today),
+      dayNumber: timeline.dayNumber,
+      daysTotal: timeline.daysTotal,
       startDate: dateToDay(challenge.startDate),
+      endDate: timeline.endDate,
+      phase: timeline.phase,
     },
     todayState,
     streak: streaks,
@@ -91,7 +99,7 @@ export async function getProfile(
       max: freezes.max,
       everyDays: freezes.everyDays,
       daysToNext: freezes.daysToNext,
-      canUse: freezes.available > 0,
+      canUse: timeline.phase !== 'finished' && freezes.available > 0,
     },
   };
 }

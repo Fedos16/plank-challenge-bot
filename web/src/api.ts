@@ -32,6 +32,7 @@ import type {
   Participant,
   PersonalDetail,
   PersonalSummary,
+  PlankSummary,
   Profile,
   ProfileHistory,
   Quote,
@@ -101,6 +102,7 @@ export const api = {
     }),
   getMe: (id: number) => request<Profile>(`/challenges/${id}/me`),
   getLeaderboard: (id: number) => request<{ rows: LeaderboardRow[] }>(`/challenges/${id}/leaderboard`),
+  getPlankSummary: (id: number) => request<PlankSummary>(`/challenges/${id}/summary`),
   reportSick: (id: number) => request<SickResult>(`/challenges/${id}/sick`, { method: 'POST' }),
 
   // вступить в группу взвешиваний / выйти из неё

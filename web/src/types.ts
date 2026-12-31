@@ -6,6 +6,9 @@ export interface ChallengePublic {
   rulesText: string;
   timezone: string;
   startDate: string;
+  endDate: string | null;
+  daysTotal: number | null;
+  phase: ChallengePhase;
   dayNumber: number;
   dailyDeadline: string;
   sickDeadline: string;
@@ -51,6 +54,9 @@ export interface MyChallenge {
   title: string;
   description: string;
   dayNumber: number;
+  daysTotal: number | null;
+  endDate: string | null;
+  phase: ChallengePhase;
   todayState?: DayState;
   currentStreak?: number;
   bank?: number;
@@ -101,7 +107,15 @@ export interface PersonalDetail {
 export interface Profile {
   user: { name: string; username: string | null; photoUrl: string | null };
   isAdmin: boolean;
-  challenge: { id: number; title: string; dayNumber: number; startDate: string };
+  challenge: {
+    id: number;
+    title: string;
+    dayNumber: number;
+    daysTotal: number | null;
+    startDate: string;
+    endDate: string | null;
+    phase: ChallengePhase;
+  };
   todayState: DayState;
   streak: { current: number; max: number };
   totals: { done: number; late: number; missed: number; sick: number; finesTotal: number };
@@ -154,6 +168,59 @@ export interface LeaderboardRow {
   doneCount: number;
 }
 
+export interface PlankSummaryMonth {
+  month: string;
+  done: number;
+  possible: number;
+  pct: number;
+}
+
+export interface PlankSummaryParticipant {
+  participationId: number;
+  userId: number;
+  name: string;
+  username: string | null;
+  photoUrl: string | null;
+  isMe: boolean;
+  doneCount: number;
+  daysTotal: number;
+  completionPct: number;
+  totalMinutes: number;
+  maxStreak: number;
+  finalStreak: number;
+  sickCount: number;
+  freezesUsed: number;
+  missedCount: number;
+  finesTotal: number;
+  paidTotal: number;
+  debt: number;
+}
+
+export interface PlankSummary {
+  challenge: {
+    id: number;
+    title: string;
+    startDate: string;
+    endDate: string;
+    daysTotal: number;
+    phase: ChallengePhase;
+  };
+  totals: {
+    finishers: number;
+    totalPlanks: number;
+    finishersPlanks: number;
+    totalMinutes: number;
+    perfectDays: number;
+    teamCompletionPct: number;
+    bank: number;
+    totalFines: number;
+    totalPaid: number;
+    totalDebt: number;
+  };
+  participants: PlankSummaryParticipant[];
+  months: PlankSummaryMonth[];
+}
+
 export interface AdminChallenge {
   id: number;
   key: string;
@@ -163,6 +230,9 @@ export interface AdminChallenge {
   isActive: boolean;
   timezone: string;
   startDate: string;
+  durationDays: number | null;
+  endDate: string | null;
+  phase: ChallengePhase;
   dailyDeadline: string;
   sickDeadline: string;
   minDurationSec: number;
@@ -816,6 +886,9 @@ export interface ProfileChallenge {
   kind: string;
   title: string;
   dayNumber: number;
+  daysTotal: number | null;
+  endDate: string | null;
+  phase: ChallengePhase;
   joinedAt: string;
   plank?: { todayState: DayState; currentStreak: number; maxStreak: number; doneCount: number };
   fitness?: FitnessSummary;

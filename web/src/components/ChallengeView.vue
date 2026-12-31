@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { api } from '../api';
 import type { ChallengePublic, Profile } from '../types';
+import { formatMoney } from '../helpers';
 import { haptic } from '../telegram';
 import ProfileView from './ProfileView.vue';
 import LeaderboardView from './LeaderboardView.vue';
 import RulesView from './RulesView.vue';
+import PlankSummaryView from './PlankSummaryView.vue';
+import ProfileHistory from './ProfileHistory.vue';
 
 const props = defineProps<{ challengeId: number; canGoBack: boolean }>();
 defineEmits<{ (e: 'back'): void }>();
 
-type Sub = 'profile' | 'board' | 'rules';
+type Sub = 'summary' | 'profile' | 'board' | 'rules';
 const sub = ref<Sub>('profile');
 const info = ref<ChallengePublic | null>(null);
 const profile = ref<Profile | null>(null);
@@ -19,6 +22,8 @@ const error = ref<string | null>(null);
 const sickBusy = ref(false);
 const toast = ref<string | null>(null);
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
+
+const isFinished = computed(() => info.value?.phase === 'finished');
 
 function showToast(msg: string, ok = true) {
   toast.value = msg;
@@ -37,6 +42,7 @@ async function load() {
     ]);
     info.value = ch;
     profile.value = me;
+    sub.value = ch.phase === 'finished' ? 'summary' : 'profile';
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Ошибка загрузки';
   } finally {
@@ -82,14 +88,44 @@ watch(() => props.challengeId, load);
     </div>
 
     <template v-else>
-      <div class="subtabs">
+      <div v-if="isFinished" class="subtabs">
+        <button :class="{ active: sub === 'summary' }" @click="sub = 'summary'">Итоги</button>
+        <button :class="{ active: sub === 'profile' }" @click="sub = 'profile'">Мой календарь</button>
+        <button :class="{ active: sub === 'rules' }" @click="sub = 'rules'">Правила</button>
+      </div>
+      <div v-else class="subtabs">
         <button :class="{ active: sub === 'profile' }" @click="sub = 'profile'">Профиль</button>
         <button :class="{ active: sub === 'board' }" @click="sub = 'board'">Рейтинг</button>
         <button :class="{ active: sub === 'rules' }" @click="sub = 'rules'">Правила</button>
       </div>
 
+      <PlankSummaryView v-if="isFinished && sub === 'summary'" :challenge-id="challengeId" />
+      <div v-else-if="isFinished && sub === 'profile'">
+        <div class="stats-grid" style="margin-bottom: 12px">
+          <div class="stat">
+            <div class="v">{{ profile.totals.done }}</div>
+            <div class="k">Сделано планок</div>
+          </div>
+          <div class="stat">
+            <div class="v">🔥 {{ profile.streak.max }}</div>
+            <div class="k">Лучшая серия</div>
+          </div>
+          <div class="stat">
+            <div class="v">{{ profile.totals.missed }}</div>
+            <div class="k">Пропусков</div>
+          </div>
+          <div class="stat">
+            <div class="v">{{ formatMoney(profile.totals.finesTotal) }}</div>
+            <div class="k">Мои штрафы</div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Календарь планок</h3>
+          <ProfileHistory user-id="me" :challenge-id="challengeId" />
+        </div>
+      </div>
       <ProfileView
-        v-if="sub === 'profile'"
+        v-else-if="sub === 'profile'"
         :profile="profile"
         :challenge="info"
         :sick-busy="sickBusy"

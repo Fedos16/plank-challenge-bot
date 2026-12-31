@@ -1,7 +1,7 @@
 import cron from 'node-cron';
 import type { Challenge } from '@prisma/client';
 import { dayjs, todayDay, yesterdayDay } from '../lib/time';
-import { getActiveChallenge, listActiveChallengesByKind } from '../services/challenge';
+import { challengeTimeline, getActiveChallenge, listActiveChallengesByKind } from '../services/challenge';
 import {
   getDailyReminderTargets,
   getOptedInTargets,
@@ -15,11 +15,20 @@ import { reconcileWhoop } from '../services/whoop';
 
 /** Планка: отчёт и напоминания по расписанию из настроек челленджа. */
 async function runPlankJobs(challenge: Challenge, hhmm: string): Promise<void> {
+  const timeline = challengeTimeline(challenge);
+  if (timeline.phase === 'upcoming') return;
+
   if (hhmm === challenge.reportTime) {
     const day = yesterdayDay(challenge.timezone);
-    const res = await sendDailyReport(challenge, day);
-    if (res.sent) console.log(`[scheduler] Отчёт за ${day} отправлен`);
+    // После финиша шлём максимум отчёт за сам день финиша — дальше молчим и штрафы не начисляем.
+    if (!timeline.endDate || day <= timeline.endDate) {
+      const res = await sendDailyReport(challenge, day);
+      if (res.sent) console.log(`[scheduler] Отчёт за ${day} отправлен`);
+    }
   }
+
+  // После завершения челленджа напоминания не нужны.
+  if (timeline.phase === 'finished') return;
 
   if (hhmm === challenge.reminderTime) {
     const sent = await sendDailyReminder(challenge);

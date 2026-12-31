@@ -39,6 +39,16 @@ export function challengeEndDay(ch: Challenge): DayStr | null {
     .format('YYYY-MM-DD');
 }
 
+/**
+ * Последний значимый день планки: сегодня, но не позже даты финиша.
+ * После завершения челленджа серии, заморозки и лента замирают на дате финиша.
+ */
+export function plankEffectiveDay(ch: Challenge): DayStr {
+  const today = todayDay(ch.timezone);
+  const end = challengeEndDay(ch);
+  return end && end < today ? end : today;
+}
+
 export type ChallengePhase = 'upcoming' | 'running' | 'finished';
 
 export interface ChallengeTimeline {
@@ -107,5 +117,5 @@ export async function listJoinableChallenges(userId: number): Promise<Challenge[
     select: { challengeId: true },
   });
   const joined = new Set(mine.map((p) => p.challengeId));
-  return challenges.filter((c) => !joined.has(c.id));
+  return challenges.filter((c) => !joined.has(c.id) && challengeTimeline(c).phase !== 'finished');
 }

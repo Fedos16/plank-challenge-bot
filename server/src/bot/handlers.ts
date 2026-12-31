@@ -80,23 +80,31 @@ export function registerHandlers(): void {
     const participation = challenge
       ? await getActiveParticipation(challenge.id, user.id)
       : null;
+    const plankFinished = challenge ? challengeTimeline(challenge).phase === 'finished' : false;
 
-    const text = [
-      `Привет, ${escapeHtml(displayName(user))}! 👋`,
-      '',
-      !challenge
-        ? 'Сейчас нет активного челленджа.'
-        : participation
-          ? `Ты участвуешь в челлендже «${escapeHtml(challenge.title)}».`
-          : `Идёт челлендж «${escapeHtml(challenge.title)}». Чтобы присоединиться, открой приложение и нажми «Участвовать»: пока не вступишь, кружки не считаются — но и штрафов нет.`,
-      '',
-      'Как это работает:',
-      `• Каждый день делай планку и присылай кружочек в общий чат (минимум ${challenge?.minDurationSec ?? 60} сек).`,
-      `• Кружок нужно успеть до ${challenge?.dailyDeadline ?? '23:59'}.`,
-      `• Заболел? Нажми кнопку ниже или напиши /sick до ${challenge?.sickDeadline ?? '14:00'}.`,
-      '',
-      'Открой приложение, чтобы видеть свой профиль, серию и статистику 👇',
-    ].join('\n');
+    const text = plankFinished && challenge
+      ? [
+          `Привет, ${escapeHtml(displayName(user))}! 👋`,
+          '',
+          `Челлендж «${escapeHtml(challenge.title)}» завершён! 🎉`,
+          'Открой приложение, чтобы посмотреть итоговые результаты и достижения 👇',
+        ].join('\n')
+      : [
+          `Привет, ${escapeHtml(displayName(user))}! 👋`,
+          '',
+          !challenge
+            ? 'Сейчас нет активного челленджа.'
+            : participation
+              ? `Ты участвуешь в челлендже «${escapeHtml(challenge.title)}».`
+              : `Идёт челлендж «${escapeHtml(challenge.title)}». Чтобы присоединиться, открой приложение и нажми «Участвовать»: пока не вступишь, кружки не считаются — но и штрафов нет.`,
+          '',
+          'Как это работает:',
+          `• Каждый день делай планку и присылай кружочек в общий чат (минимум ${challenge?.minDurationSec ?? 60} сек).`,
+          `• Кружок нужно успеть до ${challenge?.dailyDeadline ?? '23:59'}.`,
+          `• Заболел? Нажми кнопку ниже или напиши /sick до ${challenge?.sickDeadline ?? '14:00'}.`,
+          '',
+          'Открой приложение, чтобы видеть свой профиль, серию и статистику 👇',
+        ].join('\n');
 
     // web_app-кнопки разрешены только в личке; в группе используем url-кнопку запуска
     const keyboard =
@@ -291,6 +299,7 @@ export function registerHandlers(): void {
   bot.on('message:video_note', async (ctx) => {
     const challenge = await getActiveChallenge();
     if (!challenge) return;
+    if (challengeTimeline(challenge).phase === 'finished') return;
 
     // принимаем кружки только из привязанного чата (если он задан)
     if (challenge.chatId && BigInt(ctx.chat.id) !== challenge.chatId) return;
@@ -393,6 +402,10 @@ async function handleSick(ctx: Context, fromButton = false): Promise<void> {
   const challenge = await getActiveChallenge();
   if (!challenge) {
     await ctx.reply('Нет активного челленджа.');
+    return;
+  }
+  if (challengeTimeline(challenge).phase === 'finished') {
+    await ctx.reply(`Челлендж «${challenge.title}» уже завершён — больничные больше не нужны.`);
     return;
   }
 

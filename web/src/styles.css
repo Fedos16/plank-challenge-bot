@@ -205,6 +205,20 @@ h3 {
   background: rgba(88, 166, 255, 0.18);
   color: #58a6ff;
 }
+.badge.finished {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  color: var(--text);
+}
+.badge.finished .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+}
 
 /* Строки списков */
 .row {

@@ -383,6 +383,14 @@ onMounted(loadSettings);
       <label class="field"><span class="lbl">Текст правил</span><textarea v-model="settings.rulesText" style="min-height: 160px" /></label>
       <label class="field"><span class="lbl">Часовой пояс</span><input v-model="settings.timezone" /></label>
       <label class="field"><span class="lbl">Дата старта</span><input type="date" v-model="settings.startDate" /></label>
+      <label class="field">
+        <span class="lbl">Длительность, дней (пусто — бессрочный)</span>
+        <input type="number" min="1" v-model.number="settings.durationDays" placeholder="бессрочный" />
+      </label>
+      <div v-if="settings.endDate" class="muted" style="margin: -4px 0 12px">
+        Последний день: {{ formatDateRu(settings.endDate) }}
+        {{ settings.phase === 'finished' ? '· челлендж завершён' : '' }}
+      </div>
       <label class="field"><span class="lbl">Дедлайн кружка (HH:mm)</span><input v-model="settings.dailyDeadline" /></label>
       <label class="field"><span class="lbl">Дедлайн болезни (HH:mm)</span><input v-model="settings.sickDeadline" /></label>
       <label class="field"><span class="lbl">Минимум планки (сек)</span><input type="number" v-model.number="settings.minDurationSec" /></label>

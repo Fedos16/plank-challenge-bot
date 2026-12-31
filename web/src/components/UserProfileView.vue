@@ -196,8 +196,14 @@ watch(() => props.userId, load);
             <div class="name">
               {{ c.kind === 'fitness' ? '🏋️ ' : '' }}{{ c.title }}
               <div v-if="c.plank" class="meta">
-                сделано: {{ c.plank.doneCount }} · рекорд: {{ c.plank.maxStreak }} ·
-                сегодня: {{ STATE_LABEL[c.plank.todayState].toLowerCase() }}
+                <template v-if="c.phase === 'finished'">
+                  завершён · {{ c.plank.doneCount }} из {{ c.daysTotal ?? c.dayNumber }} · рекорд:
+                  {{ c.plank.maxStreak }}
+                </template>
+                <template v-else>
+                  сделано: {{ c.plank.doneCount }} · рекорд: {{ c.plank.maxStreak }} ·
+                  сегодня: {{ STATE_LABEL[c.plank.todayState].toLowerCase() }}
+                </template>
               </div>
               <div v-else-if="c.fitness" class="meta">
                 {{ fitnessLine(c) }}

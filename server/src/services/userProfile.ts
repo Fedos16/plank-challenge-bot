@@ -1,7 +1,7 @@
 import type { Challenge, Participation, User } from '@prisma/client';
 import { prisma } from '../lib/prisma';
-import { challengeDayNumber, dateToDay, dayRange, todayDay, type DayStr } from '../lib/time';
-import { can, challengeTimeline } from './challenge';
+import { dateToDay, dayRange, type DayStr } from '../lib/time';
+import { can, challengeTimeline, plankEffectiveDay, type ChallengePhase } from './challenge';
 import { getParticipantDayState, mapSubmissionStatus, type DayState } from './dayStatus';
 import {
   getGameState,
@@ -22,6 +22,9 @@ export interface ProfileChallengeDTO {
   kind: string;
   title: string;
   dayNumber: number;
+  daysTotal: number | null;
+  endDate: string | null;
+  phase: ChallengePhase;
   joinedAt: string;
   plank?: { todayState: DayState; currentStreak: number; maxStreak: number; doneCount: number };
   fitness?: FitnessSummary;
@@ -80,12 +83,15 @@ async function visibleParticipations(
 
 async function challengeDTO(p: ParticipationWithChallenge): Promise<ProfileChallengeDTO> {
   const ch = p.challenge;
-  const today = todayDay(ch.timezone);
+  const timeline = challengeTimeline(ch);
   const base: ProfileChallengeDTO = {
     id: ch.id,
     kind: ch.kind,
     title: ch.title,
-    dayNumber: challengeDayNumber(dateToDay(ch.startDate), today),
+    dayNumber: timeline.dayNumber,
+    daysTotal: timeline.daysTotal,
+    endDate: timeline.endDate,
+    phase: timeline.phase,
     joinedAt: p.joinedAt.toISOString(),
   };
   if (can(ch, 'goals')) return { ...base, fitness: await getFitnessSummary(ch, p) };
@@ -93,7 +99,7 @@ async function challengeDTO(p: ParticipationWithChallenge): Promise<ProfileChall
 
   const [streaks, todayState, doneCount] = await Promise.all([
     getParticipationStreaks(ch, p),
-    getParticipantDayState(ch, p.id, today),
+    getParticipantDayState(ch, p.id, plankEffectiveDay(ch)),
     prisma.submission.count({ where: { participationId: p.id, status: 'counted' } }),
   ]);
   return {

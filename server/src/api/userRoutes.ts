@@ -36,10 +36,10 @@ import {
 import { getProfileHistory, getUserProfile } from '../services/userProfile';
 import { reportSick } from '../services/sick';
 import { getFreezeOverview, useFreeze } from '../services/freezes';
-import { challengeDayNumber, dateToDay, todayDay } from '../lib/time';
+import { getPlankSummary } from '../services/plankSummary';
+import { dateToDay } from '../lib/time';
 
 function challengePublicDTO(ch: Challenge, bank: number) {
-  const today = todayDay(ch.timezone);
   const timeline = challengeTimeline(ch);
   return {
     endDate: timeline.endDate,
@@ -53,7 +53,7 @@ function challengePublicDTO(ch: Challenge, bank: number) {
     rulesText: ch.rulesText,
     timezone: ch.timezone,
     startDate: dateToDay(ch.startDate),
-    dayNumber: challengeDayNumber(dateToDay(ch.startDate), today),
+    dayNumber: timeline.dayNumber,
     dailyDeadline: ch.dailyDeadline,
     sickDeadline: ch.sickDeadline,
     minDurationSec: ch.minDurationSec,
@@ -172,10 +172,20 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
     return { rows: await getLeaderboard(r.challenge) };
   });
 
+  // Итоги челленджа по планке (экран завершения и достижения)
+  app.get('/challenges/:id/summary', async (req, reply) => {
+    const r = await resolvePlank(req, reply);
+    if (!r) return;
+    return getPlankSummary(r.challenge, req.ctx!.user.id);
+  });
+
   // Сообщить о болезни на сегодня в конкретном челлендже
   app.post('/challenges/:id/sick', async (req, reply) => {
     const r = await resolvePlank(req, reply);
     if (!r) return;
+    if (challengeTimeline(r.challenge).phase === 'finished') {
+      return reply.code(400).send({ error: 'challenge_finished' });
+    }
     const result = await reportSick({
       challenge: r.challenge,
       participationId: r.participation.id,
@@ -199,6 +209,9 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
   app.post('/challenges/:id/freezes', async (req, reply) => {
     const r = await resolvePlank(req, reply);
     if (!r) return;
+    if (challengeTimeline(r.challenge).phase === 'finished') {
+      return reply.code(400).send({ error: 'challenge_finished' });
+    }
     const body = (req.body ?? {}) as { day?: string };
     if (!body.day || !/^\d{4}-\d{2}-\d{2}$/.test(body.day)) {
       return reply.code(400).send({ error: 'bad_day' });

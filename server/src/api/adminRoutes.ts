@@ -11,6 +11,7 @@ import { displayName } from '../services/users';
 import { getParticipationStreaks } from '../services/streaks';
 import { getFreezeState } from '../services/freezes';
 import { resetAllData, resetLedger, resetParticipants, unbindChat } from '../services/reset';
+import { challengeTimeline } from '../services/challenge';
 
 export async function adminRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', authPreHandler);
@@ -67,6 +68,12 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
 
     if (typeof body.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.startDate)) {
       data.startDate = dayToDate(body.startDate);
+    }
+    if (body.durationDays === null || body.durationDays === '') {
+      data.durationDays = null;
+    } else if (body.durationDays !== undefined) {
+      const n = Math.trunc(Number(body.durationDays));
+      if (!Number.isNaN(n) && n > 0) data.durationDays = n;
     }
     if (body.chatId === null || body.chatId === '') {
       data.chatId = null;
@@ -354,6 +361,7 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
 }
 
 function serializeChallenge(ch: import('@prisma/client').Challenge) {
+  const timeline = challengeTimeline(ch);
   return {
     id: ch.id,
     key: ch.key,
@@ -363,6 +371,9 @@ function serializeChallenge(ch: import('@prisma/client').Challenge) {
     isActive: ch.isActive,
     timezone: ch.timezone,
     startDate: dateToDay(ch.startDate),
+    durationDays: ch.durationDays,
+    endDate: timeline.endDate,
+    phase: timeline.phase,
     dailyDeadline: ch.dailyDeadline,
     sickDeadline: ch.sickDeadline,
     minDurationSec: ch.minDurationSec,

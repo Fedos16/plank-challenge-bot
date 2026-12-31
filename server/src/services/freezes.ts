@@ -11,6 +11,7 @@ import {
 } from '../lib/time';
 import { getParticipantDays } from './streaks';
 import { getParticipantDayState } from './dayStatus';
+import { challengeTimeline } from './challenge';
 
 /**
  * Заморозка серии.
@@ -148,7 +149,7 @@ export async function getFreezeState(
     sickDays: days.sickDays,
     frozenDays: days.frozenDays,
     fromDay: days.fromDay,
-    toDay: days.today,
+    toDay: days.lastDay,
     today: days.today,
     freezeOnSick: challenge.freezeStreakOnSick,
     everyDays,
@@ -198,6 +199,9 @@ export async function getFreezeOverview(
   participation: Participation,
 ): Promise<FreezeOverview> {
   const state = await getFreezeState(challenge, participation);
+  if (challengeTimeline(challenge).phase === 'finished') {
+    return { ...state, freezableDays: [] };
+  }
   const freezableDays = state.earliestUsableDay
     ? await listFreezableDays(challenge, participation, state.earliestUsableDay)
     : [];
@@ -266,6 +270,7 @@ export async function useFreeze(
   });
 
   if (!state.enabled) return fail('freezes_disabled');
+  if (challengeTimeline(challenge).phase === 'finished') return fail('bad_day');
 
   const startDay = dateToDay(challenge.startDate);
   const yesterday = prevDay(todayDay(challenge.timezone));

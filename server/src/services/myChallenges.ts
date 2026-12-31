@@ -1,7 +1,6 @@
 import { prisma } from '../lib/prisma';
-import { challengeDayNumber, dateToDay, todayDay } from '../lib/time';
 import { getBank } from './bank';
-import { can } from './challenge';
+import { can, challengeTimeline, plankEffectiveDay, type ChallengePhase } from './challenge';
 import { getParticipantDayState, type DayState } from './dayStatus';
 import { getFitnessSummary, type FitnessSummary } from './fitness/overview';
 import { getParticipationStreaks } from './streaks';
@@ -13,6 +12,9 @@ export interface MyChallengeSummary {
   title: string;
   description: string;
   dayNumber: number;
+  daysTotal: number | null;
+  endDate: string | null;
+  phase: ChallengePhase;
   /** Только для планки: состояние дня, серия и банк. */
   todayState?: DayState;
   currentStreak?: number;
@@ -32,14 +34,17 @@ export async function getMyChallenges(userId: number): Promise<MyChallengeSummar
   const result: MyChallengeSummary[] = [];
   for (const p of parts) {
     const ch = p.challenge;
-    const today = todayDay(ch.timezone);
-    const base = {
+    const timeline = challengeTimeline(ch);
+    const base: MyChallengeSummary = {
       id: ch.id,
       key: ch.key,
       kind: ch.kind,
       title: ch.title,
       description: ch.description,
-      dayNumber: challengeDayNumber(dateToDay(ch.startDate), today),
+      dayNumber: timeline.dayNumber,
+      daysTotal: timeline.daysTotal,
+      endDate: timeline.endDate,
+      phase: timeline.phase,
     };
 
     if (can(ch, 'goals')) {
@@ -55,7 +60,7 @@ export async function getMyChallenges(userId: number): Promise<MyChallengeSummar
 
     const [streaks, todayState, bank] = await Promise.all([
       getParticipationStreaks(ch, p),
-      getParticipantDayState(ch, p.id, today),
+      getParticipantDayState(ch, p.id, plankEffectiveDay(ch)),
       getBank(ch.id),
     ]);
     result.push({ ...base, todayState, currentStreak: streaks.current, bank });

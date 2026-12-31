@@ -13,6 +13,7 @@ import {
 } from '../lib/time';
 import { displayName } from './users';
 import type { DayState } from './dayStatus';
+import { plankEffectiveDay } from './challenge';
 
 export interface RecentDayRow {
   participationId: number;
@@ -83,10 +84,11 @@ export async function getRecentDays(
   const count = Math.min(Math.max(Math.trunc(options.days ?? 10), 1), MAX_DAYS);
   const startDay = dateToDay(challenge.startDate);
   const today = todayDay(challenge.timezone);
+  const lastDay = plankEffectiveDay(challenge);
 
-  // Верхняя граница: сегодня либо день перед уже показанным окном.
-  let to = options.before ? prevDay(options.before) : today;
-  if (to > today) to = today;
+  // Верхняя граница: последний значимый день челленджа либо день перед уже показанным окном.
+  let to = options.before ? prevDay(options.before) : lastDay;
+  if (to > lastDay) to = lastDay;
 
   const participations = await prisma.participation.findMany({
     where: { challengeId: challenge.id },
