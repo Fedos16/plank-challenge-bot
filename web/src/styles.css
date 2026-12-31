@@ -198,12 +198,14 @@ h3 {
   color: var(--red);
 }
 .badge.sick {
-  background: rgba(47, 111, 235, 0.15);
-  color: var(--link);
+  background: rgba(139, 92, 246, 0.15);
+  border: 1px solid rgba(139, 92, 246, 0.38);
+  color: #7c3aed;
 }
 .badge.frozen {
-  background: rgba(88, 166, 255, 0.18);
-  color: #58a6ff;
+  background: rgba(14, 165, 233, 0.14);
+  border: 1px dashed rgba(2, 132, 199, 0.6);
+  color: #0284c7;
 }
 .badge.finished {
   display: inline-flex;

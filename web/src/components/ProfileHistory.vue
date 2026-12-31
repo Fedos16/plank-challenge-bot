@@ -257,12 +257,14 @@ watch(() => [props.userId, props.challengeId], load);
   color: var(--red);
 }
 .cell.sick {
-  background: rgba(47, 111, 235, 0.16);
-  color: var(--link);
+  background: rgba(139, 92, 246, 0.16);
+  color: #7c3aed;
+  box-shadow: inset 0 0 0 1px rgba(139, 92, 246, 0.4);
 }
 .cell.frozen {
-  background: rgba(88, 166, 255, 0.2);
-  color: #58a6ff;
+  background: rgba(14, 165, 233, 0.14);
+  color: #0284c7;
+  border: 1.5px dashed rgba(2, 132, 199, 0.65);
 }
 .cell.pending {
   background: none;

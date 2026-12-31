@@ -116,8 +116,24 @@ const highlights = computed<HighlightCard[]>(() => {
     });
   }
 
+  const mostMinutes = pickMax((r) => r.totalMinutes);
   const finishStreak = pickMax((r) => r.finalStreak);
-  if (finishStreak) {
+  const sameAsBest =
+    finishStreak &&
+    bestStreak &&
+    finishStreak.val === bestStreak.val &&
+    finishStreak.winners.length === bestStreak.winners.length &&
+    finishStreak.winners.every((w, idx) => w.participationId === bestStreak.winners[idx]?.participationId);
+
+  if (sameAsBest && mostMinutes) {
+    cards.push({
+      key: 'time',
+      label: ['Дольше всех', 'в планке'],
+      value: formatDuration(mostMinutes.val),
+      unit: 'суммарно',
+      winners: mostMinutes.winners,
+    });
+  } else if (finishStreak) {
     cards.push({
       key: 'finish',
       label: ['Серия на', 'финише'],
@@ -452,8 +468,9 @@ watch(() => props.challengeId, load);
   margin: 0;
   font-family: var(--display);
   font-weight: 700;
-  font-size: 18px;
+  font-size: clamp(15px, 4.4vw, 18px);
   line-height: 1.15;
+  white-space: nowrap;
 }
 .figures dd.bank-val {
   color: var(--link);
@@ -655,9 +672,9 @@ watch(() => props.challengeId, load);
   font-weight: 600;
 }
 .fin-pill.debt {
-  background: rgba(245, 166, 35, 0.14);
-  border: 1px solid rgba(245, 166, 35, 0.4);
-  color: #b77700;
+  background: rgba(245, 166, 35, 0.15);
+  border: 1px solid rgba(245, 166, 35, 0.45);
+  color: #d98200;
 }
 .fin-pill.ok {
   background: rgba(46, 204, 113, 0.14);
@@ -689,9 +706,9 @@ watch(() => props.challengeId, load);
 }
 .best-value {
   font-family: var(--display);
-  font-size: 26px;
+  font-size: clamp(20px, 5.5vw, 24px);
   font-weight: 800;
-  line-height: 1;
+  line-height: 1.05;
   letter-spacing: -0.02em;
 }
 .best-unit {
