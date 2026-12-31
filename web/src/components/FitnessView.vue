@@ -25,14 +25,14 @@ const error = ref<string | null>(null);
 const editingGoal = ref(false);
 const busy = ref(false);
 
-const isFinished = computed(() => data.value?.challenge.phase === 'finished');
+const isFinished = computed(() => data.value?.challenge.finalized === true);
 
 async function load() {
   loading.value = true;
   error.value = null;
   try {
     data.value = await api.getFitness(props.challengeId);
-    sub.value = data.value.challenge.phase === 'finished' ? 'summary' : 'overview';
+    sub.value = data.value.challenge.finalized ? 'summary' : 'overview';
   } catch (e) {
     error.value = errorText(e);
   } finally {

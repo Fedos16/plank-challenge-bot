@@ -228,6 +228,22 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ startDate }),
     }),
+  adminFinishFitness: (id: number, data: { endDate?: string; weighInEndDate?: string }) =>
+    request<{
+      ok: boolean;
+      endDate: string;
+      weighInEndDate: string;
+      durationDays: number;
+      removedWeeks: number;
+      challenge: AdminFitnessChallenge;
+    }>(`/admin/challenges/${id}/finish`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  adminReopenFitness: (id: number) =>
+    request<{ ok: boolean; challenge: AdminFitnessChallenge }>(`/admin/challenges/${id}/reopen`, {
+      method: 'POST',
+    }),
   adminSendWeekSummary: (id: number) =>
     request<{ ok: boolean }>(`/admin/challenges/${id}/week-summary`, { method: 'POST' }),
 
@@ -259,6 +275,19 @@ export const api = {
   adminGetChallenge: () => request<AdminChallenge>('/admin/challenge'),
   adminUpdateChallenge: (data: Partial<AdminChallenge>) =>
     request<AdminChallenge>('/admin/challenge', { method: 'PATCH', body: JSON.stringify(data) }),
+  adminFinishPlank: (endDate?: string) =>
+    request<{
+      ok: boolean;
+      endDate: string;
+      durationDays: number;
+      cleaned: { submissions: number; sickDays: number; freezes: number; fines: number; reports: number };
+      challenge: AdminChallenge;
+    }>('/admin/finish', {
+      method: 'POST',
+      body: JSON.stringify({ endDate }),
+    }),
+  adminReopenPlank: () =>
+    request<{ ok: boolean; challenge: AdminChallenge }>('/admin/reopen', { method: 'POST' }),
 
   adminGetLedger: () => request<{ bank: number; entries: LedgerEntry[] }>('/admin/ledger'),
   adminAddLedger: (data: { type: 'adjustment' | 'spend'; amount: number; note?: string }) =>

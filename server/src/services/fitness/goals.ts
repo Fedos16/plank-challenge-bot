@@ -345,7 +345,7 @@ async function recentEntries(userId: number, before?: Date): Promise<WeightEntry
 
 /** Замеры пользователя в рамках челленджа: для завершённого — не позже окна финального взвешивания. */
 export async function recentEntriesForChallenge(ch: Challenge, userId: number): Promise<WeightEntry[]> {
-  const cutoff = challengeTimeline(ch).phase === 'finished' ? finalWeighInCutoff(ch) : undefined;
+  const cutoff = ch.finishedAt !== null ? finalWeighInCutoff(ch) : undefined;
   return recentEntries(userId, cutoff);
 }
 
@@ -381,7 +381,7 @@ export function progressForChallenge(
   goal: ParticipantGoal,
   entries: WeightEntry[],
 ): GoalProgressDTO & { weighInsUsed: number } {
-  if (challengeTimeline(ch).phase !== 'finished') {
+  if (ch.finishedAt === null) {
     const p = progressFor(goal, entries);
     return { ...p, weighInsUsed: p.current !== null ? 1 : 0 };
   }

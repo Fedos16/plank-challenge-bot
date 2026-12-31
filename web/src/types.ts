@@ -9,6 +9,8 @@ export interface ChallengePublic {
   endDate: string | null;
   daysTotal: number | null;
   phase: ChallengePhase;
+  finalized: boolean;
+  finishedAt: string | null;
   dayNumber: number;
   dailyDeadline: string;
   sickDeadline: string;
@@ -37,6 +39,7 @@ export interface FitnessSummary {
   dayNumber: number;
   daysTotal: number | null;
   phase: ChallengePhase;
+  finalized: boolean;
   hasGoal: boolean;
   progressPercent: number | null;
   outOfCompetition: boolean;
@@ -57,6 +60,7 @@ export interface MyChallenge {
   daysTotal: number | null;
   endDate: string | null;
   phase: ChallengePhase;
+  finalized: boolean;
   todayState?: DayState;
   currentStreak?: number;
   bank?: number;
@@ -115,6 +119,7 @@ export interface Profile {
     startDate: string;
     endDate: string | null;
     phase: ChallengePhase;
+    finalized: boolean;
   };
   todayState: DayState;
   streak: { current: number; max: number };
@@ -233,6 +238,8 @@ export interface AdminChallenge {
   durationDays: number | null;
   endDate: string | null;
   phase: ChallengePhase;
+  finalized: boolean;
+  finishedAt: string | null;
   dailyDeadline: string;
   sickDeadline: string;
   minDurationSec: number;
@@ -439,6 +446,8 @@ export interface ChallengeTimeline {
   daysTotal: number | null;
   dayNumber: number;
   phase: ChallengePhase;
+  finalized: boolean;
+  finishedAt: string | null;
 }
 
 export interface FitnessParticipant {
@@ -726,6 +735,7 @@ export interface AdminFitnessChallenge extends ChallengeTimeline, FitnessSetting
   joinOpen: boolean;
   timezone: string;
   durationDays: number | null;
+  weighInEndDate: string | null;
   chatId: string | null;
   /** Топик в группе с темами; null — общий чат. */
   chatThreadId: number | null;
@@ -956,6 +966,7 @@ export interface ProfileChallenge {
   daysTotal: number | null;
   endDate: string | null;
   phase: ChallengePhase;
+  finalized: boolean;
   joinedAt: string;
   plank?: { todayState: DayState; currentStreak: number; maxStreak: number; doneCount: number };
   fitness?: FitnessSummary;

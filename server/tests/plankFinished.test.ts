@@ -33,6 +33,7 @@ function fakePlank(overrides: Partial<Challenge> = {}): Challenge {
     lastChanceTime: '23:30',
     durationDays: 200,
     weighInEndDate: null,
+    finishedAt: new Date('2026-12-31T10:00:00.000Z'),
     joinOpen: true,
     weeklyWorkouts: 3,
     lives: 3,

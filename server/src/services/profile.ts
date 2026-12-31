@@ -23,6 +23,7 @@ export interface ProfileDTO {
     startDate: string;
     endDate: string | null;
     phase: ChallengePhase;
+    finalized: boolean;
   };
   todayState: string;
   streak: { current: number; max: number };
@@ -81,6 +82,7 @@ export async function getProfile(
       startDate: dateToDay(challenge.startDate),
       endDate: timeline.endDate,
       phase: timeline.phase,
+      finalized: timeline.finalized,
     },
     todayState,
     streak: streaks,

@@ -12,6 +12,7 @@ import { getParticipationStreaks } from '../services/streaks';
 import { getFreezeState } from '../services/freezes';
 import { resetAllData, resetLedger, resetParticipants, unbindChat } from '../services/reset';
 import { challengeTimeline } from '../services/challenge';
+import { finishPlankChallenge, reopenChallenge } from '../services/finish';
 
 export async function adminRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', authPreHandler);
@@ -330,6 +331,29 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
     return { ok: true, sent: result.sent, day, content: result.content };
   });
 
+  // ---- Завершение челленджа ----
+  app.post('/finish', async (req, reply) => {
+    const ch = requireChallenge(req);
+    if (!ch) return reply.code(404).send({ error: 'no_active_challenge' });
+    const body = (req.body ?? {}) as { endDate?: unknown };
+    const result = await finishPlankChallenge(ch, body.endDate);
+    if (typeof result === 'string') return reply.code(400).send({ error: result });
+    return {
+      ok: true,
+      endDate: result.endDate,
+      durationDays: result.durationDays,
+      cleaned: result.cleaned,
+      challenge: serializeChallenge(result.challenge),
+    };
+  });
+
+  app.post('/reopen', async (req, reply) => {
+    const ch = requireChallenge(req);
+    if (!ch) return reply.code(404).send({ error: 'no_active_challenge' });
+    const updated = await reopenChallenge(ch);
+    return { ok: true, challenge: serializeChallenge(updated) };
+  });
+
   // ---- Сброс / очистка данных ----
   app.post('/reset/ledger', async (req, reply) => {
     const ch = requireChallenge(req);
@@ -374,6 +398,8 @@ function serializeChallenge(ch: import('@prisma/client').Challenge) {
     durationDays: ch.durationDays,
     endDate: timeline.endDate,
     phase: timeline.phase,
+    finalized: timeline.finalized,
+    finishedAt: timeline.finishedAt,
     dailyDeadline: ch.dailyDeadline,
     sickDeadline: ch.sickDeadline,
     minDurationSec: ch.minDurationSec,

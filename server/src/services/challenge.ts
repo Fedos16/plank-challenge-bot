@@ -58,6 +58,9 @@ export interface ChallengeTimeline {
   /** Номер сегодняшнего дня, зажатый в [0..daysTotal]: до старта 0, после конца — последний. */
   dayNumber: number;
   phase: ChallengePhase;
+  /** Админ нажал «Завершить челлендж» — открыт экран итогов. */
+  finalized: boolean;
+  finishedAt: string | null;
 }
 
 export function challengeTimeline(ch: Challenge): ChallengeTimeline {
@@ -65,13 +68,23 @@ export function challengeTimeline(ch: Challenge): ChallengeTimeline {
   const endDate = challengeEndDay(ch);
   const daysTotal = endDate ? ch.durationDays : null;
   const raw = challengeDayNumber(startDate, todayDay(ch.timezone));
+  const finalized = ch.finishedAt !== null;
 
   let phase: ChallengePhase = 'running';
-  if (raw < 1) phase = 'upcoming';
+  if (finalized) phase = 'finished';
+  else if (raw < 1) phase = 'upcoming';
   else if (daysTotal && raw > daysTotal) phase = 'finished';
 
   const dayNumber = Math.max(0, daysTotal ? Math.min(raw, daysTotal) : raw);
-  return { startDate, endDate, daysTotal, dayNumber, phase };
+  return {
+    startDate,
+    endDate,
+    daysTotal,
+    dayNumber,
+    phase,
+    finalized,
+    finishedAt: ch.finishedAt ? ch.finishedAt.toISOString() : null,
+  };
 }
 
 /**

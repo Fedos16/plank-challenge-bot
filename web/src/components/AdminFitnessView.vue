@@ -95,6 +95,9 @@ async function select(id: number) {
   settings.value = s;
   duration.value = s.durationDays === null ? '' : String(s.durationDays);
   startDay.value = todayInZone(s.timezone);
+  const today = todayInZone(s.timezone);
+  finishDay.value = s.endDate ?? today;
+  finishWeighInDay.value = s.weighInEndDate ?? today;
   people.value = p.rows;
 }
 
@@ -150,6 +153,55 @@ const starting = ref(false);
 const startResult = ref<AdminStartResult | null>(null);
 /** С какого дня начать: по умолчанию сегодня, прошедший — если нажать вовремя забыли. */
 const startDay = ref('');
+
+// ---- Завершение ----
+const finishing = ref(false);
+const finishDay = ref('');
+const finishWeighInDay = ref('');
+
+async function finishNow() {
+  const s = settings.value;
+  if (!s || !finishDay.value || finishing.value) return;
+  const weighDay = finishWeighInDay.value || finishDay.value;
+  const question = `Завершить «${s.title}»? Тренировки зафиксируются по ${formatDateRu(finishDay.value)}, замеры — по ${formatDateRu(weighDay)}, лишние недели после финиша удалятся, а участникам откроется страница итогов.`;
+  if (!(await confirmAction(question))) return;
+  finishing.value = true;
+  try {
+    const res = await api.adminFinishFitness(s.id, {
+      endDate: finishDay.value,
+      weighInEndDate: weighDay,
+    });
+    settings.value = res.challenge;
+    duration.value = res.challenge.durationDays === null ? '' : String(res.challenge.durationDays);
+    await loadList();
+    if (selectedId.value) people.value = (await api.adminFitnessParticipants(selectedId.value)).rows;
+    const extra = res.removedWeeks ? ` · убрано лишних записей недель: ${res.removedWeeks}` : '';
+    showToast(`Челлендж завершён — итоги открыты${extra}`);
+  } catch (e) {
+    showToast(errorText(e), false);
+  } finally {
+    finishing.value = false;
+  }
+}
+
+async function reopenNow() {
+  const s = settings.value;
+  if (!s || finishing.value) return;
+  if (!(await confirmAction('Снять отметку завершения? Страница итогов скроется до следующего нажатия «Завершить».'))) {
+    return;
+  }
+  finishing.value = true;
+  try {
+    const res = await api.adminReopenFitness(s.id);
+    settings.value = res.challenge;
+    await loadList();
+    showToast('Завершение отменено');
+  } catch (e) {
+    showToast(errorText(e), false);
+  } finally {
+    finishing.value = false;
+  }
+}
 
 async function startNow() {
   const s = settings.value;
@@ -502,6 +554,43 @@ onMounted(async () => {
             <b>{{ p.name }}</b> <span class="muted">· {{ startLine(p) }}</span>
           </div>
         </div>
+      </div>
+
+      <div v-if="section === 'settings' && !settings.canStart" class="card">
+        <h3>🏆 Завершение</h3>
+        <template v-if="settings.finalized">
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px">
+            <span class="badge finished"><span class="dot" />Завершён</span>
+            <span v-if="settings.finishedAt" class="muted">{{ formatDateTimeRu(settings.finishedAt) }}</span>
+          </div>
+          <div class="muted" style="margin-bottom: 12px">
+            Тренировки по {{ formatDateRu(settings.endDate ?? '') }}
+            <template v-if="settings.weighInEndDate">
+              · финальные замеры по {{ formatDateRu(settings.weighInEndDate) }}
+            </template>.
+            Участникам открыта страница итогов.
+          </div>
+          <button class="btn secondary" :disabled="finishing" @click="reopenNow">
+            {{ finishing ? 'Обновляем…' : 'Отменить завершение' }}
+          </button>
+        </template>
+        <template v-else>
+          <div class="muted" style="margin-bottom: 10px">
+            Зафиксирует финальные даты, уберёт лишние недели после последнего дня тренировок (с возвратом жизней),
+            закроет набор и откроет всем участникам страницу с итогами.
+          </div>
+          <label class="field">
+            <span class="lbl">Последний день тренировок</span>
+            <input type="date" v-model="finishDay" :min="settings.startDate" />
+          </label>
+          <label class="field">
+            <span class="lbl">Последний день финальных замеров</span>
+            <input type="date" v-model="finishWeighInDay" :min="finishDay || settings.startDate" />
+          </label>
+          <button class="btn" :disabled="finishing || !finishDay" @click="finishNow">
+            {{ finishing ? 'Завершаем…' : '🏆 Всё, челлендж завершён' }}
+          </button>
+        </template>
       </div>
 
       <div v-if="section === 'settings'" class="card">

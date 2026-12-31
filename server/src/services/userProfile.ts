@@ -25,6 +25,7 @@ export interface ProfileChallengeDTO {
   daysTotal: number | null;
   endDate: string | null;
   phase: ChallengePhase;
+  finalized: boolean;
   joinedAt: string;
   plank?: { todayState: DayState; currentStreak: number; maxStreak: number; doneCount: number };
   fitness?: FitnessSummary;
@@ -92,6 +93,7 @@ async function challengeDTO(p: ParticipationWithChallenge): Promise<ProfileChall
     daysTotal: timeline.daysTotal,
     endDate: timeline.endDate,
     phase: timeline.phase,
+    finalized: timeline.finalized,
     joinedAt: p.joinedAt.toISOString(),
   };
   if (can(ch, 'goals')) return { ...base, fitness: await getFitnessSummary(ch, p) };

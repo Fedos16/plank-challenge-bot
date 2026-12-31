@@ -21,6 +21,7 @@ import {
 } from '../services/fitness/evaluation';
 import { announceWeekResults, sendWeekSummaryNow } from '../services/fitness/fitnessReport';
 import { earliestStartDay, startFitnessChallenge } from '../services/fitness/start';
+import { finishFitnessChallenge, reopenChallenge } from '../services/finish';
 import { listWorkouts, setWorkoutExcluded, setWorkoutForceCounted } from '../services/fitness/workouts';
 import { listIngests } from '../services/ingestLog';
 
@@ -98,6 +99,32 @@ export async function adminChallengesRoutes(app: FastifyInstance): Promise<void>
     const data = parseSettings((req.body ?? {}) as Record<string, unknown>);
     if (typeof data === 'string') return reply.code(400).send({ error: data });
     return serialize(await prisma.challenge.update({ where: { id: ch.id }, data }));
+  });
+
+  // Официально завершить челлендж: фиксирует последний день тренировок и замеров, убирает
+  // лишние недели после финиша (возвращая списанные жизни) и открывает участникам экран итогов
+  app.post('/:id/finish', async (req, reply) => {
+    const ch = await requireFitness((req.params as { id: string }).id, reply);
+    if (!ch) return;
+    const body = (req.body ?? {}) as { endDate?: unknown; weighInEndDate?: unknown };
+    const result = await finishFitnessChallenge(ch, body);
+    if (typeof result === 'string') return reply.code(400).send({ error: result });
+    return {
+      ok: true,
+      endDate: result.endDate,
+      weighInEndDate: result.weighInEndDate,
+      durationDays: result.durationDays,
+      removedWeeks: result.removedWeeks,
+      challenge: await serialize(result.challenge),
+    };
+  });
+
+  // Снять отметку завершения: скрывает экран итогов, не трогая историю
+  app.post('/:id/reopen', async (req, reply) => {
+    const ch = await requireFitness((req.params as { id: string }).id, reply);
+    if (!ch) return;
+    const updated = await reopenChallenge(ch);
+    return { ok: true, challenge: await serialize(updated) };
   });
 
   app.get('/:id/participants', async (req, reply) => {
@@ -435,6 +462,7 @@ async function serialize(ch: Challenge) {
     joinOpen: ch.joinOpen,
     timezone: ch.timezone,
     durationDays: ch.durationDays,
+    weighInEndDate: ch.weighInEndDate ? dateToDay(ch.weighInEndDate) : null,
     chatId: ch.chatId ? ch.chatId.toString() : null,
     chatThreadId: ch.chatThreadId,
     ...challengeTimeline(ch),

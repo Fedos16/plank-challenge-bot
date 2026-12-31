@@ -23,7 +23,7 @@ const sickBusy = ref(false);
 const toast = ref<string | null>(null);
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
-const isFinished = computed(() => info.value?.phase === 'finished');
+const isFinished = computed(() => info.value?.finalized === true);
 
 function showToast(msg: string, ok = true) {
   toast.value = msg;
@@ -42,7 +42,7 @@ async function load() {
     ]);
     info.value = ch;
     profile.value = me;
-    sub.value = ch.phase === 'finished' ? 'summary' : 'profile';
+    sub.value = ch.finalized ? 'summary' : 'profile';
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Ошибка загрузки';
   } finally {

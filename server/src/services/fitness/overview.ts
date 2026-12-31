@@ -144,6 +144,7 @@ export interface FitnessSummary {
   dayNumber: number;
   daysTotal: number | null;
   phase: ChallengeTimeline['phase'];
+  finalized: boolean;
   hasGoal: boolean;
   progressPercent: number | null;
   outOfCompetition: boolean;
@@ -164,6 +165,7 @@ export async function getFitnessSummary(
     dayNumber: timeline.dayNumber,
     daysTotal: timeline.daysTotal,
     phase: timeline.phase,
+    finalized: timeline.finalized,
     hasGoal: goal !== null,
     progressPercent: goal?.progress.percent ?? null,
     outOfCompetition: game.outOfCompetition,

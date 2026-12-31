@@ -48,14 +48,51 @@ async function run(fn: () => Promise<void>, okMsg = 'Сохранено') {
 
 // ---- Настройки ----
 const settings = ref<AdminChallenge | null>(null);
+const finishDay = ref(yesterdayISO());
+const finishing = ref(false);
 async function loadSettings() {
   settings.value = await api.adminGetChallenge();
+  finishDay.value = settings.value.endDate ?? yesterdayISO();
 }
 async function saveSettings() {
   if (!settings.value) return;
   await run(async () => {
     settings.value = await api.adminUpdateChallenge(settings.value as AdminChallenge);
   });
+}
+async function finishPlank() {
+  if (!settings.value || !finishDay.value || finishing.value) return;
+  const ok = await confirmAction(
+    `Завершить «${settings.value.title}» на дату ${formatDateRu(finishDay.value)}? Пропуски и отчёты после этого дня удалятся, напоминания остановятся, а участникам откроется страница итогов.`,
+  );
+  if (!ok) return;
+  finishing.value = true;
+  try {
+    const res = await api.adminFinishPlank(finishDay.value);
+    settings.value = res.challenge;
+    showToast('Челлендж завершён — итоги открыты');
+  } catch (e) {
+    showToast(e instanceof Error ? e.message : 'Ошибка', false);
+  } finally {
+    finishing.value = false;
+  }
+}
+async function reopenPlank() {
+  if (!settings.value || finishing.value) return;
+  const ok = await confirmAction(
+    'Снять отметку завершения? Страница итогов скроется до следующего нажатия «Завершить».',
+  );
+  if (!ok) return;
+  finishing.value = true;
+  try {
+    const res = await api.adminReopenPlank();
+    settings.value = res.challenge;
+    showToast('Завершение отменено');
+  } catch (e) {
+    showToast(e instanceof Error ? e.message : 'Ошибка', false);
+  } finally {
+    finishing.value = false;
+  }
 }
 
 // ---- Банк ----
@@ -376,6 +413,34 @@ onMounted(loadSettings);
     </div>
 
     <!-- Настройки -->
+    <div v-if="sub === 'settings' && settings" class="card">
+      <h3>🏆 Завершение</h3>
+      <template v-if="settings.finalized">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px">
+          <span class="badge finished"><span class="dot" />Завершён</span>
+          <span v-if="settings.finishedAt" class="muted">{{ formatDateTimeRu(settings.finishedAt) }}</span>
+        </div>
+        <div class="muted" style="margin-bottom: 12px">
+          Последний день: {{ formatDateRu(settings.endDate ?? '') }}. Напоминания остановлены, участникам открыта страница итогов.
+        </div>
+        <button class="btn secondary" :disabled="finishing" @click="reopenPlank">
+          {{ finishing ? 'Обновляем…' : 'Отменить завершение' }}
+        </button>
+      </template>
+      <template v-else>
+        <div class="muted" style="margin-bottom: 10px">
+          Остановит напоминания, отчёты и начисление штрафов, удалит пропуски и отчёты после выбранного дня и откроет всем участникам страницу с итогами.
+        </div>
+        <label class="field">
+          <span class="lbl">Последний день челленджа</span>
+          <input type="date" v-model="finishDay" :min="settings.startDate" />
+        </label>
+        <button class="btn" :disabled="finishing || !finishDay" @click="finishPlank">
+          {{ finishing ? 'Завершаем…' : '🏆 Всё, челлендж завершён' }}
+        </button>
+      </template>
+    </div>
+
     <div v-if="sub === 'settings' && settings" class="card">
       <h3>Настройки челленджа</h3>
       <label class="field"><span class="lbl">Название</span><input v-model="settings.title" /></label>

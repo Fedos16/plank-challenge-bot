@@ -45,6 +45,8 @@ function challengePublicDTO(ch: Challenge, bank: number) {
     endDate: timeline.endDate,
     daysTotal: timeline.daysTotal,
     phase: timeline.phase,
+    finalized: timeline.finalized,
+    finishedAt: timeline.finishedAt,
     id: ch.id,
     key: ch.key,
     kind: ch.kind,

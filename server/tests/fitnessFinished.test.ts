@@ -32,6 +32,7 @@ function fakeFitness(overrides: Partial<Challenge> = {}): Challenge {
     lastChanceTime: '23:30',
     durationDays: 91,
     weighInEndDate: new Date('2026-12-31T00:00:00.000Z'),
+    finishedAt: new Date('2026-12-31T15:00:00.000Z'),
     joinOpen: false,
     weeklyWorkouts: 3,
     lives: 2,
@@ -106,4 +107,8 @@ test('progressForChallenge: завершённый фитнес считает �
   assert.equal(p.weighInsUsed, 3);
   assert.equal(p.current, 25.0); // (25.9 + 24.5 + 24.7) / 3 = 25.03 -> 25.0
   assert.equal(p.percent, 93); // (29.1 - 25.0) / (29.1 - 24.7) = 93.18% -> 93%
+
+  // Пока админ не нажал «Завершить» (finishedAt = null), показывается живой последний замер
+  const live = progressForChallenge({ ...ch, finishedAt: null }, goal, entries);
+  assert.equal(live.current, 28.0);
 });

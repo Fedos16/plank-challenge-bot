@@ -15,6 +15,7 @@ export interface MyChallengeSummary {
   daysTotal: number | null;
   endDate: string | null;
   phase: ChallengePhase;
+  finalized: boolean;
   /** Только для планки: состояние дня, серия и банк. */
   todayState?: DayState;
   currentStreak?: number;
@@ -45,6 +46,7 @@ export async function getMyChallenges(userId: number): Promise<MyChallengeSummar
       daysTotal: timeline.daysTotal,
       endDate: timeline.endDate,
       phase: timeline.phase,
+      finalized: timeline.finalized,
     };
 
     if (can(ch, 'goals')) {

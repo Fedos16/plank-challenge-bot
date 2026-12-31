@@ -61,7 +61,7 @@ function fitnessDay(c: MyChallenge): string {
       >
         <div class="challenge-card-head">
           <div class="challenge-title">🏋️ {{ c.title }}</div>
-          <span v-if="c.fitness?.phase === 'finished' && !c.fitness.eliminated" class="badge finished">
+          <span v-if="c.fitness?.finalized && !c.fitness.eliminated" class="badge finished">
             <span class="dot" />Завершён
           </span>
           <span v-else-if="c.fitness && !c.fitness.hasGoal" class="badge pending">Выбрать цель</span>
@@ -86,14 +86,14 @@ function fitnessDay(c: MyChallenge): string {
       <div v-else-if="c.kind === 'plank'" class="card challenge-card" @click="$emit('open-group', c.id)">
         <div class="challenge-card-head">
           <div class="challenge-title">{{ c.title }}</div>
-          <span v-if="c.phase === 'finished'" class="badge finished">
+          <span v-if="c.finalized" class="badge finished">
             <span class="dot" />Завершён
           </span>
           <span v-else :class="'badge ' + dayState(c)">{{ STATE_LABEL[dayState(c)] }}</span>
         </div>
         <div class="muted">{{ c.description }}</div>
         <div class="challenge-card-meta">
-          <span>{{ c.phase === 'finished' ? `${c.daysTotal ?? c.dayNumber} дн.` : `День ${c.dayNumber}` }}</span>
+          <span>{{ c.finalized ? `${c.daysTotal ?? c.dayNumber} дн.` : `День ${c.dayNumber}` }}</span>
           <span class="fire">🔥 {{ c.currentStreak ?? 0 }}</span>
           <span>💰 {{ formatMoney(c.bank ?? 0) }}</span>
           <span class="chev">›</span>
